@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>红果短剧 · 手机号登录</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #222424; color: #e6e8ea; overflow: hidden; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; user-select: none; }
+  .bar { height: 38px; display: flex; align-items: center; justify-content: space-between; padding: 0 0 0 16px; -webkit-app-region: drag; border-bottom: 1px solid #303538; }
+  .bar .t { font-size: 12px; color: #8b9095; }
+  .bar .x { width: 40px; height: 38px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #8b9095; font-size: 18px; -webkit-app-region: no-drag; }
+  .bar .x:hover { background: #e5484d; color: #fff; }
+  .wrap { padding: 20px 26px 0; }
+  h1 { font-size: 18px; font-weight: 600; margin: 0 0 6px; }
+  .sub { font-size: 12px; color: #8b9095; line-height: 1.6; margin-bottom: 18px; }
+  label { display: block; font-size: 12px; color: #9aa5ad; margin: 0 0 6px; }
+  input { width: 100%; height: 40px; background: #2c3135; border: 1px solid #3a4044; border-radius: 8px; color: #e6e8ea; font-size: 15px; padding: 0 12px; outline: none; box-sizing: border-box; user-select: text; }
+  input:focus { border-color: #e5484d; }
+  .row { display: flex; gap: 8px; margin-top: 14px; }
+  .row input { flex: 1; }
+  button { border: 0; border-radius: 8px; cursor: pointer; font-family: inherit; font-size: 14px; }
+  .btn-send { width: 116px; height: 40px; background: #3a4044; color: #e6e8ea; flex: none; }
+  .btn-send:hover:not(:disabled) { background: #474e53; }
+  .btn-send:disabled { opacity: .55; cursor: default; }
+  .btn-main { width: 100%; height: 42px; margin-top: 20px; background: #e5484d; color: #fff; font-size: 15px; font-weight: 600; }
+  .btn-main:hover:not(:disabled) { background: #d63c41; }
+  .btn-main:disabled { opacity: .55; cursor: default; }
+  .msg { min-height: 38px; margin-top: 12px; font-size: 12px; line-height: 1.6; color: #9aa5ad; white-space: pre-wrap; word-break: break-word; }
+  .msg.err { color: #ff7b7f; }
+  .msg.ok { color: #6fd08c; }
+  .mfa { display: none; margin-top: 14px; padding: 12px; background: #2a2f33; border: 1px solid #3a4044; border-radius: 8px; }
+  .mfa.show { display: block; }
+  .mfa .h { font-size: 13px; color: #ffd27a; margin-bottom: 6px; }
+  .mfa .c { font-size: 12px; color: #cfd4d8; line-height: 1.7; white-space: pre-wrap; word-break: break-word; user-select: text; }
+  .mfa .d { font-size: 12px; color: #9aa5ad; margin: 6px 0 10px; user-select: text; }
+  .mfa button { width: 100%; height: 36px; background: #e5484d; color: #fff; }
+  .mfa button:disabled { opacity: .55; }
+  .foot { position: absolute; left: 26px; right: 26px; bottom: 14px; font-size: 11px; color: #6f757a; line-height: 1.5; }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <div class="t">红果短剧 · 手机号登录</div>
+    <div class="x" id="btnClose" title="关闭">×</div>
+  </div>
+  <div class="wrap">
+    <h1>手机号登录</h1>
+    <div class="sub">用手机号收短信验证码登录红果官方账号。<br>按红果 App 的方式登录后，发评论和弹幕才会被认。</div>
+    <label for="phone">手机号</label>
+    <input id="phone" type="tel" inputmode="numeric" maxlength="11" placeholder="请输入 11 位手机号" autocomplete="off">
+    <div class="row">
+      <input id="code" type="tel" inputmode="numeric" maxlength="8" placeholder="短信验证码" autocomplete="off">
+      <button class="btn-send" id="btnSend">获取验证码</button>
+    </div>
+    <button class="btn-main" id="btnLogin">登录</button>
+    <div class="msg" id="msg"></div>
+    <div class="mfa" id="mfa">
+      <div class="h">红果要求再确认一次：请用本机手机号发一条短信</div>
+      <div class="c" id="mfaContent"></div>
+      <div class="d" id="mfaDest"></div>
+      <button id="btnVerify">我确认好了，继续</button>
+    </div>
+  </div>
+  <div class="foot">手机号和验证码只在本次登录过程中使用，不会保存到电脑里。</div>
+  <script src="sms-login.js"></script>
+</body>
+</html>

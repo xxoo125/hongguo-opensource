@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>红果短剧</title>
+<style>
+:root {
+  --bg: #1e2226; --card: #2a3138; --card2: #232a30; --text: #e8eaed;
+  --text2: #9aa5ad; --accent: #e5484d; --line: #333c44; --side: #171b1f;
+  /* v76：主色浅底跟着 --accent 走，换皮肤不再残留旧橙色 */
+  --accent-soft: rgba(229,72,77,.08); --accent-soft2: rgba(229,72,77,.12); --accent-soft3: rgba(229,72,77,.06);
+}
+body.light {
+  --bg: #f5f6f7; --card: #ffffff; --card2: #eceff1; --text: #1c1e21;
+  --text2: #6b7075; --line: #dde1e4; --side: #ffffff;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: var(--bg); color: var(--text); font-family: "Microsoft YaHei", sans-serif; overflow: hidden; height: 100vh; display: flex; }
+#app { display: flex; flex-direction: column; width: 100%; height: 100%; }
+#content { display: flex; flex: 1; overflow: hidden; position: relative; min-height: 0; }
+
+/* ---------- 自绘标题栏 ---------- */
+#titlebar { height: 36px; background: var(--side); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding-left: 14px; -webkit-app-region: drag; flex-shrink: 0; user-select: none; }
+#titlebar.fullscreen-hide { display: none; }
+#sidebar.fullscreen-hide { display: none; }
+.tb-title { font-size: 12px; color: var(--text2); }
+.tb-left { display: flex; align-items: center; gap: 8px; }
+.tb-logo { width: 18px; height: 18px; border-radius: 4px; display: block; }
+.ic { display: inline-flex; align-items: center; justify-content: center; flex: none; line-height: 0; }
+.ic svg { width: 18px; height: 18px; display: block; }
+.tb-btn .ic svg { width: 17px; height: 17px; }
+.side-item .ic svg { width: 20px; height: 20px; }
+.overlay-btn .ic svg { width: 22px; height: 22px; }
+.ctrl-btn .ic svg { width: 17px; height: 17px; }
+.pip-btn .ic svg { width: 14px; height: 14px; }
+.btn .ic { margin-right: 6px; }
+.btn .ic svg { width: 16px; height: 16px; }
+.mr-play .ic svg { width: 18px; height: 18px; }
+@keyframes heartBeat { 0%,100%{transform:scale(1)} 12%{transform:scale(1.25)} 24%{transform:scale(1)} 36%{transform:scale(1.2)} 48%{transform:scale(1)} }
+.ic-heartbeat svg { animation: heartBeat 1.6s ease-in-out infinite; transform-origin: center; }
+.tb-btns { display: flex; height: 100%; }
+.tb-btn { width: 46px; height: 100%; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text2); font-size: 13px; -webkit-app-region: no-drag; }
+.tb-btn:hover { background: rgba(255,255,255,.08); color: var(--text); }
+body.light .tb-btn:hover { background: rgba(0,0,0,.06); }
+.tb-btn.on { color: var(--accent); background: var(--accent-soft); }
+.tb-close:hover { background: #e5484d; color: #fff; }
+
+/* ---------- 侧边栏 ---------- */
+#sidebar { width: 200px; background: var(--side); display: flex; flex-direction: column; transition: width .25s; overflow: hidden; flex-shrink: 0; }
+/* 收起 = 窄图标条：只留图标仍可点，角标保留 */
+#sidebar.collapsed { width: 56px; }
+#sidebar .side-inner { width: 200px; display: flex; flex-direction: column; height: 100%; }
+#sidebar.collapsed .side-inner { width: 56px; }
+.side-group { padding: 12px 0 4px; }
+.side-label { font-size: 11px; color: var(--text2); padding: 0 20px 6px; }
+.side-item { display: flex; align-items: center; gap: 10px; padding: 10px 20px; cursor: pointer; color: var(--text2); font-size: 14px; position: relative; white-space: nowrap; }
+.side-item:hover { color: var(--text); background: rgba(255,255,255,.04); }
+.side-item.active { color: var(--accent); background: var(--accent-soft); }
+.side-item.on { color: var(--accent); }
+#sidebar.collapsed .side-item.on { background: var(--accent-soft); }
+.donate-card { background: #fff; border-radius: 12px; padding: 10px; text-align: center; color: #333; font-size: 13px; }
+.donate-card img { width: 200px; height: 200px; object-fit: contain; display: block; border-radius: 8px; background: #fff; }
+#btnDonate { color: #e5484d; }
+#donateContact { margin-top: 18px; background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.dc-name { font-size: 17px; font-weight: bold; color: var(--text); margin-bottom: 4px; }
+.dc-desc { font-size: 12px; color: var(--text2); margin-bottom: 10px; line-height: 1.6; }
+.dc-row { display: flex; align-items: center; gap: 10px; padding: 5px 0; font-size: 13px; }
+.dc-label { color: var(--text2); width: 34px; flex-shrink: 0; }
+.dc-val { color: var(--text); }
+.dc-copy { margin-left: auto; cursor: pointer; color: var(--accent); border: 1px solid var(--accent); border-radius: 6px; padding: 1px 10px; font-size: 12px; }
+.dc-copy:hover { background: var(--accent-soft2); }
+.side-item .badge { position: absolute; right: 16px; background: #e5484d; color: #fff; font-size: 10px; border-radius: 8px; padding: 1px 5px; }
+#sidebar.collapsed .side-label { display: none; }
+#sidebar.collapsed .side-item { font-size: 0; gap: 0; justify-content: center; padding: 12px 0; }
+#sidebar.collapsed .side-item > span:first-child { font-size: 17px; }
+#sidebar.collapsed .side-item .badge { right: 4px; top: 2px; }
+#sideToggle { color: var(--text2); }
+#sideToggle:hover { color: var(--accent); }
+.side-bottom { margin-top: auto; padding: 10px 0 16px; border-top: 1px solid var(--line); }
+.icon { width: 18px; height: 18px; display: inline-block; }
+
+/* ---------- 主区 ---------- */
+#main { flex: 1; position: relative; overflow: hidden; }
+.page { position: absolute; inset: 0; display: none; overflow-y: auto; padding: 20px; }
+.page.active { display: block; }
+
+/* 顶栏（列表页） */
+.topbar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.search-wrap { flex: 1; max-width: 480px; position: relative; }
+.search-wrap input { width: 100%; background: var(--card); border: 1px solid var(--line); color: var(--text); padding: 9px 14px; border-radius: 8px; outline: none; font-size: 14px; }
+.search-wrap input:focus { border-color: var(--accent); }
+#suggestBox { position: absolute; top: 42px; left: 0; right: 0; background: var(--card); border: 1px solid var(--line); border-radius: 8px; z-index: 30; max-height: 260px; overflow-y: auto; }
+#suggestBox div { padding: 8px 14px; cursor: pointer; font-size: 13px; }
+#suggestBox div:hover { background: var(--card2); color: var(--accent); }
+
+/* 卡片网格 */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 14px; }
+.card { position: relative; cursor: pointer; border-radius: 10px; overflow: hidden; background: var(--card); content-visibility: auto; contain-intrinsic-size: auto 260px; }
+.card img { width: 100%; aspect-ratio: 3/4; object-fit: cover; display: block; background: #111; }
+.card img.cover-ph { background: linear-gradient(160deg, #2a2d31, #1a1c1f); }
+.card .t { padding: 8px 10px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .s { padding: 0 10px 8px; font-size: 11px; color: var(--text2); }
+.card .s.rsv-sub { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.card .s.rsv-sub .st { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .s.rsv-sub .del-btn { align-self: flex-end; white-space: nowrap; }
+.card .s.rsv-sub .rsv-row { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 4px; }
+.card .s.rsv-sub .rsv-row .st-act { color: var(--accent); white-space: nowrap; }
+.card .s.rsv-sub .rsv-row .del-btn { align-self: center; }
+.card .rsv-tag { position: absolute; left: 6px; top: 6px; font-size: 11px; color: #fff; background: rgba(0,0,0,.6); border-radius: 6px; padding: 2px 6px; pointer-events: none; }
+.fav-prog { height: 3px; background: #2a2d31; border-radius: 2px; margin: 0 10px 8px; overflow: hidden; }
+.fav-prog i { display: block; height: 100%; background: var(--accent); }
+
+/* ---------- 播放页 ---------- */
+#page-play { padding: 0; background: #000; overflow: hidden; }
+#videoWrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+#video { max-width: 100%; max-height: 100%; }
+#videoPre { position: absolute; left: 0; top: 0; width: 2px; height: 2px; opacity: 0.01; overflow: hidden; pointer-events: none; z-index: -1; }
+#video.portrait { height: 100vh; width: auto; }
+#video.landscape { width: 100vw; height: auto; }
+#playOverlay { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; opacity: 1; transition: opacity .3s; }
+#playErrorBar { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 30; background: rgba(26,28,31,.92); border: 1px solid #3a3d42; border-radius: 12px; padding: 22px 28px; text-align: center; color: #e8e8e8; max-width: 420px; }
+#hevcBar { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 29; background: rgba(26,28,31,.92); border: 1px solid #3a3d42; border-radius: 12px; padding: 22px 28px; text-align: center; color: #e8e8e8; max-width: 440px; }
+#playErrorBar .pe-title, #hevcBar .pe-title { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+#playErrorBar .pe-reason, #hevcBar .pe-reason { font-size: 13px; color: #b8bcc2; margin-bottom: 14px; }
+#playErrorBar .pe-hint, #hevcBar .pe-hint { font-size: 11px; color: #8a8f96; margin-top: 12px; line-height: 1.5; }
+#playOverlay.hidden { opacity: 0; pointer-events: none; }
+.overlay-top { display: flex; justify-content: flex-end; gap: 14px; padding: 16px 20px; background: linear-gradient(to bottom, rgba(0,0,0,.5), transparent); }
+/* v50：全屏时右上角本地时间（控制条出现时按钮往左让位） */
+#fsClock { position: absolute; top: 12px; right: 20px; z-index: 26; display: none; font-size: 22px; font-weight: 500; letter-spacing: 1px; color: rgba(255,255,255,.88); text-shadow: 0 1px 5px rgba(0,0,0,.8); font-variant-numeric: tabular-nums; pointer-events: none; user-select: none; }
+#fsClock.on { display: block; }
+#page-play.fs-on .overlay-top { padding-right: 108px; }
+.overlay-btn { cursor: pointer; font-size: 20px; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+.overlay-bottom { padding: 16px 20px; background: linear-gradient(to top, rgba(0,0,0,.6), transparent); }
+#playTitle { font-size: 15px; margin-bottom: 6px; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+#playAbstract { font-size: 12px; color: #ccc; margin-bottom: 10px; max-height: 36px; overflow: hidden; }
+.ctrl-row { display: flex; align-items: center; gap: 12px; }
+.ctrl-btn { cursor: pointer; color: #fff; font-size: 13px; padding: 4px 8px; border-radius: 6px; background: rgba(255,255,255,.12); }
+.ctrl-btn:hover { background: rgba(255,255,255,.22); }
+.overlay-btn, .ctrl-btn, .pip-btn { display: inline-flex; align-items: center; justify-content: center; }
+#progress { flex: 1; height: 4px; background: rgba(255,255,255,.25); border-radius: 2px; cursor: pointer; position: relative; }
+#progress::before { content: ''; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; } /* v70：看着是细条，实际可点区域加高，点/拖更跟手 */
+#progressFill { height: 100%; background: var(--accent); border-radius: 2px; width: 0; }
+#timeNow, #timeTotal { color: #fff; font-size: 12px; font-variant-numeric: tabular-nums; }
+.time-sep { color: rgba(255,255,255,.5); font-size: 12px; }
+#volSlider { width: 96px; accent-color: var(--accent); cursor: pointer; }
+#epPanel { position: absolute; right: 0; top: 0; bottom: 0; width: 400px; background: rgba(23,27,31,.96); color: #e8eaed; transform: translateX(100%); transition: transform .25s; padding: 16px 20px; overflow-y: auto; z-index: 20; }
+#epPanel.open { transform: translateX(0); }
+#epPanel h3 { font-size: 14px; margin-bottom: 12px; }
+#epGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 10px; }
+#epGridPlay { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 10px; }
+.ep-btn { padding: 11px 0; text-align: center; background: var(--card); border-radius: 10px; cursor: pointer; font-size: 14px; }
+.ep-btn:hover { background: var(--card2); }
+.ep-btn.current { background: var(--accent); color: #fff; }
+.ep-btn.watched { color: var(--text2); }
+/* v103：记过单集书签的集数右上角一个小圆点 */
+.ep-btn.marked { position: relative; }
+.ep-btn.marked::after { content: ''; position: absolute; top: 5px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.ep-btn.current.marked::after { background: #fff; }
+/* 选集面板标签页与分段 */
+#epTabs { display: flex; gap: 16px; margin-bottom: 12px; align-items: baseline; }
+#epClose { margin-left: auto; cursor: pointer; color: var(--text2); font-size: 16px; padding: 2px 8px; align-self: center; }
+#epClose:hover { color: var(--text); }
+.ep-tab { font-size: 16px; font-weight: 600; color: var(--text2); cursor: pointer; padding: 4px 2px; border-bottom: 2px solid transparent; }
+.ep-tab.active { color: var(--text); border-bottom-color: var(--accent); }
+#epTotal { font-size: 12px; color: var(--text2); }
+#epSegBar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+#epSegBar span { font-size: 12px; color: var(--text2); background: var(--card); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+#epSegBar span.on { color: #fff; background: var(--accent); }
+/* 详情页选集分段条（与播放页同款） */
+#epSegDetail { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+#epSegDetail span { font-size: 12px; color: var(--text2); background: var(--card); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+#epSegDetail span.on { color: #fff; background: var(--accent); }
+#seriesListPlay .series-item { padding: 10px 12px; background: var(--card); border-radius: 8px; margin-bottom: 8px; cursor: pointer; font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#seriesListPlay .series-card { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; cursor: pointer; }
+#seriesListPlay .series-card:hover { background: var(--card2); }
+#seriesListPlay .series-card.current { border-color: var(--accent); }
+#seriesListPlay .series-card .sc-cover { width: 48px; height: 64px; object-fit: cover; border-radius: 6px; flex-shrink: 0; background: linear-gradient(160deg, #2a2d31, #1a1c1f); }
+#seriesListPlay .series-card .sc-cover.cover-ph { background: linear-gradient(160deg, #2a2d31, #1a1c1f); }
+#seriesListPlay .series-card .sc-info { flex: 1; min-width: 0; }
+#seriesListPlay .series-card .sc-title { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#seriesListPlay .series-card .sc-sub { font-size: 12px; color: var(--text2); margin-top: 3px; }
+#seriesListPlay .series-card.current .sc-title { color: var(--accent); }
+#seriesListPlay .series-card .sc-play { flex-shrink: 0; font-size: 12px; color: #fff; background: var(--accent); border-radius: 6px; padding: 5px 12px; }
+#seriesListPlay .series-card .reserve-btn { flex-shrink: 0; }
+#seriesListPlay .series-item:hover { background: var(--card2); }
+#seriesListPlay .series-item.current { color: var(--accent); }
+#seriesListPlay .series-item .cnt { color: var(--text2); font-size: 12px; flex-shrink: 0; }
+.reserve-btn { font-size: 12px; padding: 3px 12px; border-radius: 6px; background: var(--accent); color: #fff; cursor: pointer; flex-shrink: 0; }
+.reserve-btn.on { background: var(--card2); color: var(--text2); border: 1px solid var(--line); padding: 2px 11px; }
+/* 选集面板固定深色底，内部文字不随主题变色（浅色主题下否则会看不清） */
+#epPanel .ep-tab { color: #9aa5ad; }
+#epPanel .ep-tab.active { color: #fff; }
+#epPanel #epClose { color: #9aa5ad; }
+#epPanel #epClose:hover { color: #fff; }
+#epPanel #epTotal { color: #9aa5ad; }
+#epPanel #epSegBar span { color: #9aa5ad; background: #2a3138; }
+#epPanel #epSegBar span.on { color: #fff; background: var(--accent); }
+#epPanel .ep-btn { background: #2a3138; color: #e8eaed; }
+#epPanel .ep-btn:hover { background: #232a30; }
+#epPanel .ep-btn.current { background: var(--accent); color: #fff; }
+#epPanel .series-item { background: #2a3138; }
+#epPanel .series-item:hover { background: #232a30; }
+#epPanel .series-item .cnt { color: #9aa5ad; }
+#epPanel .series-card .sc-sub { color: #9aa5ad; }
+#epPanel .reserve-btn.on { background: #232a30; color: #9aa5ad; border-color: #333c44; }
+/* v86：系列剧卡片在深色选集面板里固定深底浅字（浅色主题下原来是白卡配浅灰字，剧名看不清） */
+#epPanel .series-card { background: #2a3138; border-color: #333c44; }
+#epPanel .series-card:hover { background: #232a30; }
+#epPanel .series-card .sc-title { color: #e8eaed; }
+#epPanel .series-card.current .sc-title { color: var(--accent); }
+/* 消息列表 */
+.msg-item { background: var(--card); border-radius: 10px; padding: 14px 18px; margin-bottom: 10px; cursor: pointer; }
+.msg-item:hover { background: var(--card2); }
+.msg-item.unread { border-left: 3px solid var(--accent); }
+.msg-text { font-size: 14px; }
+.msg-time { font-size: 12px; color: var(--text2); margin-top: 4px; }
+/* 倍速菜单 */
+#speedWrap { position: relative; }
+#speedMenu { position: absolute; bottom: 34px; right: 0; background: rgba(23,27,31,.97); color: #e8eaed; border: 1px solid #333c44; border-radius: 8px; padding: 6px; display: none; z-index: 25; }
+#speedMenu.open { display: block; }
+/* v67：倍速/清晰度菜单固定深色底，文字固定浅色，不随主题变量变（浅色主题下否则黑字黑底看不见） */
+#speedMenu div { padding: 7px 18px; font-size: 13px; color: #e8eaed; cursor: pointer; border-radius: 6px; text-align: center; }
+#speedMenu div:hover { background: rgba(255,255,255,.1); }
+#speedMenu div.on { color: #fff; background: rgba(255,255,255,.14); }
+#qualityWrap { position: relative; }
+#qualityMenu { position: absolute; bottom: 34px; right: 0; background: rgba(23,27,31,.97); color: #e8eaed; border: 1px solid #333c44; border-radius: 8px; padding: 6px; display: none; z-index: 25; }
+#qualityMenu.open { display: block; }
+#qualityMenu div { padding: 7px 18px; font-size: 13px; color: #e8eaed; cursor: pointer; border-radius: 6px; text-align: center; white-space: nowrap; }
+#qualityMenu div:hover { background: rgba(255,255,255,.1); }
+#qualityMenu div.on { color: #fff; background: rgba(255,255,255,.14); }
+/* 弹幕层：盖在画面上、不挡操作 */
+#danmakuLayer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 5; }
+.danmaku { position: absolute; left: 100%; white-space: nowrap; color: #fff; font-size: 15px; font-weight: 500; text-shadow: 1px 1px 2px rgba(0,0,0,.85); will-change: transform; }
+/* v99：表情是红果官方表情图（assets/emoji），按字号等比缩放 */
+.dm-emoji { display: inline-block; width: 1.2em; height: 1.2em; line-height: 0; vertical-align: -0.22em; }
+.dm-emoji img { width: 100%; height: 100%; display: block; -webkit-user-drag: none; }
+.danmaku .dm-emoji { width: 1.34em; height: 1.34em; vertical-align: -0.32em; }
+.danmaku.emoji-only { font-size: 20px; }
+/* v63：自己发的本机弹幕——强调色底 + 白字，一眼认出 */
+.danmaku.mine { background: var(--accent); color: #fff; font-weight: 600; border-radius: 12px; padding: 1px 10px; box-shadow: 0 1px 6px rgba(0,0,0,.45); }
+/* v63：播放页弹幕输入条 */
+#dmSendRow { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+#dmScope { flex-shrink: 0; font-size: 11px; line-height: 1.5; color: var(--accent); border: 1px solid var(--accent); border-radius: 5px; padding: 1px 6px; user-select: none; }
+#dmInput { width: 300px; max-width: 46%; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2); color: #fff; padding: 5px 10px; border-radius: 6px; outline: none; font-size: 13px; }
+#dmInput:focus { border-color: var(--accent); background: rgba(0,0,0,.5); }
+#dmInput::placeholder { color: rgba(255,255,255,.55); }
+#dmLen { font-size: 11px; color: rgba(255,255,255,.55); font-variant-numeric: tabular-nums; user-select: none; }
+#dmSendRow .ctrl-btn { flex-shrink: 0; }
+/* v64：弹幕表情选择 */
+#dmEmojiWrap { position: relative; flex-shrink: 0; }
+#dmEmojiPanel { display: none; position: absolute; left: 50%; bottom: 38px; transform: translateX(-50%); width: 368px; max-height: 264px; overflow-y: auto; padding: 8px; background: #1f2226; border: 1px solid rgba(255,255,255,.16); border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.55); grid-template-columns: repeat(9, 1fr); gap: 3px; z-index: 31; }
+#dmEmojiBtn.on { background: var(--accent); }
+#dmEmojiPanel.open { display: grid; }
+#dmEmojiPanel::-webkit-scrollbar { width: 6px; }
+#dmEmojiPanel::-webkit-scrollbar-thumb { background: rgba(255,255,255,.22); border-radius: 3px; }
+.dm-emoji-item { height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 6px; cursor: pointer; user-select: none; }
+.dm-emoji-item:hover { background: rgba(255,255,255,.14); }
+.dm-emoji-item img { width: 26px; height: 26px; display: block; pointer-events: none; -webkit-user-drag: none; }
+/* v86：播放页右侧互动栏（点赞/评论/收藏/弹幕数量 + 分享/下载/不感兴趣） */
+#playRail { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 14px; z-index: 12; transition: opacity .25s; }
+#playRail.rail-hide { opacity: 0; pointer-events: none; } /* v90：全屏时鼠标不动，互动栏跟控制条一起收起 */
+.rail-item { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 46px; color: #fff; cursor: pointer; user-select: none; text-shadow: 0 1px 4px rgba(0,0,0,.75); }
+.rail-item .ic svg { width: 25px; height: 25px; }
+.rail-item .rail-num { font-size: 11px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.rail-item .rail-label { font-size: 11px; line-height: 1.3; color: rgba(255,255,255,.86); }
+.rail-item:hover { color: #ff8a92; }
+.rail-item.on { color: var(--accent); }
+.rail-item.on .rail-label { color: var(--accent); }
+/* v86：评论抽屉（右侧滑出，跟随主题） */
+#commentPanel { position: absolute; right: 0; top: 0; bottom: 0; width: 420px; max-width: 46%; background: var(--card); color: var(--text); border-left: 1px solid var(--line); box-shadow: -12px 0 30px rgba(0,0,0,.4); display: flex; flex-direction: column; transform: translateX(105%); transition: transform .22s; z-index: 30; }
+#commentPanel.open { transform: translateX(0); }
+#cmHead { display: flex; align-items: center; padding: 14px 16px 12px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+#cmTitle { font-size: 15px; font-weight: 600; }
+#cmClose { margin-left: auto; cursor: pointer; color: var(--text2); padding: 2px 6px; border-radius: 6px; }
+#cmClose:hover { color: var(--text); background: var(--card2); }
+#cmList { flex: 1; overflow-y: auto; padding: 2px 16px 8px; }
+.cm-item { display: flex; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.cm-avatar { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; overflow: hidden; background: var(--card2); display: flex; align-items: center; justify-content: center; color: var(--text2); font-size: 15px; }
+.cm-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cm-avatar .ic svg { width: 18px; height: 18px; }
+.cm-main { flex: 1; min-width: 0; }
+.cm-nick { font-size: 12px; color: var(--text2); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cm-text { font-size: 14px; line-height: 1.6; color: var(--text); word-break: break-word; white-space: pre-wrap; }
+.cm-text .dm-emoji { width: 1.22em; height: 1.22em; vertical-align: -0.24em; }
+.cm-meta { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--text2); margin-top: 6px; }
+.cm-reply { cursor: pointer; }
+.cm-reply:hover { color: var(--accent); }
+.cm-side { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--text2); cursor: pointer; font-size: 11px; padding-left: 4px; min-width: 26px; }
+.cm-side .ic svg { width: 15px; height: 15px; }
+.cm-side:hover { color: var(--accent); }
+.cm-side.on { color: var(--accent); }
+.cm-side.on .ic svg { fill: currentColor; }
+.cm-side.busy { opacity: .45; }
+.share-text { white-space: pre-wrap; word-break: break-all; background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 13px; line-height: 1.7; color: var(--text); }
+.share-acts { display: flex; gap: 10px; margin-top: 14px; }
+.share-acts .theme-btn { flex: 1; text-align: center; padding: 8px 10px; }
+.share-tip { font-size: 12px; color: var(--text2); margin-top: 10px; line-height: 1.6; }
+.cm-state { padding: 26px 0; text-align: center; color: var(--text2); font-size: 13px; }
+.cm-state.retry { cursor: pointer; color: var(--accent); }
+.cm-more { padding: 12px 0 4px; text-align: center; color: var(--text2); font-size: 12px; cursor: pointer; }
+.cm-more:hover { color: var(--text); }
+.cm-reply-toggle { font-size: 12px; color: var(--text2); margin-top: 6px; display: inline-block; }
+.cm-replies { margin-top: 8px; padding: 8px 10px; background: var(--card2); border-radius: 8px; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; line-height: 1.55; color: var(--text2); }
+.cm-reply-item { word-break: break-word; }
+.cm-reply-nick { color: var(--text2); }
+.cm-reply-text { color: var(--text); }
+.cm-reply-text .dm-emoji { width: 1.2em; height: 1.2em; vertical-align: -0.22em; }
+#cmFoot { flex-shrink: 0; padding: 10px 14px 12px; border-top: 1px solid var(--line); background: var(--card); position: relative; }
+#cmInput { width: 100%; min-height: 56px; max-height: 110px; resize: none; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; color: var(--text); font-size: 13px; line-height: 1.5; padding: 8px 10px; outline: none; font-family: inherit; }
+#cmInput:focus { border-color: var(--accent); }
+#cmInput::placeholder { color: var(--text2); }
+#cmTools { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.cm-tool { cursor: pointer; color: var(--text2); display: inline-flex; align-items: center; justify-content: center; padding: 4px; border-radius: 6px; }
+.cm-tool:hover { color: var(--accent); background: var(--card2); }
+.cm-tool.on { color: var(--accent); background: var(--card2); }
+.cm-tool .ic svg { width: 18px; height: 18px; }
+#cmLen { font-size: 11px; color: var(--text2); margin-left: auto; font-variant-numeric: tabular-nums; padding-right: 4px; }
+#cmSendBtn { background: #ff2c55; color: #fff; border-radius: 8px; padding: 6px 18px; font-size: 13px; cursor: pointer; user-select: none; flex-shrink: 0; }
+#cmSendBtn:hover { filter: brightness(1.08); }
+#cmSendBtn.busy { opacity: .6; pointer-events: none; }
+#cmEmojiPanel { display: none; position: absolute; left: 12px; right: 12px; bottom: 92px; max-height: 264px; overflow-y: auto; padding: 8px; background: #1f2226; border: 1px solid rgba(255,255,255,.16); border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.45); grid-template-columns: repeat(9, 1fr); gap: 3px; z-index: 31; }
+#cmEmojiPanel.open { display: grid; }
+#cmEmojiPanel::-webkit-scrollbar { width: 6px; }
+#cmEmojiPanel::-webkit-scrollbar-thumb { background: rgba(255,255,255,.22); border-radius: 3px; }
+/* 两层标签（排行榜/分类/新剧日期） */
+.seg-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.seg-tabs span { font-size: 13px; color: var(--text2); background: var(--card); border-radius: 8px; padding: 6px 14px; cursor: pointer; }
+.seg-tabs span:hover { background: var(--card2); }
+.seg-tabs span.on { color: #fff; background: var(--accent); }
+.seg-tabs.sub span { font-size: 12px; padding: 4px 10px; }
+.more-wrap { text-align: center; padding: 14px 0 30px; }
+.more-btn { font-size: 13px; color: var(--text2); background: var(--card); border-radius: 8px; padding: 8px 26px; cursor: pointer; }
+.more-btn:hover { background: var(--card2); color: var(--text); }
+/* 排行榜/新剧行 */
+.rank-row { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 10px; cursor: pointer; }
+.rank-row:hover { background: var(--card); }
+.rank-row .no { width: 30px; text-align: center; font-size: 16px; font-weight: 700; color: var(--text2); font-style: italic; }
+.rank-row:nth-child(-n+3) .no { color: var(--accent); }
+.rank-row img { width: 44px; height: 58px; object-fit: cover; border-radius: 6px; background: var(--card2); flex: none; }
+.rank-row .info { flex: 1; min-width: 0; }
+.rank-row .t { font-size: 14px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rank-row .s { font-size: 12px; color: var(--text2); margin-top: 3px; }
+.rank-row .tag { font-size: 11px; color: var(--accent); border: 1px solid var(--accent); border-radius: 4px; padding: 0 5px; margin-left: 6px; }
+.rank-row.preview .t { color: var(--text2); }
+/* 演员主页 */
+#personProfile { display: flex; gap: 16px; align-items: center; }
+#personProfile img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; background: var(--card2); flex: none; }
+#personProfile .nm { font-size: 18px; font-weight: 600; color: var(--text); }
+#personProfile .ds { font-size: 13px; color: var(--text2); margin-top: 4px; }
+#personProfile .lb { font-size: 12px; color: var(--text2); margin-top: 4px; }
+/* 热搜 */
+#hotSearchBox .hot-board { margin-bottom: 14px; }
+#hotSearchBox .hot-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+#hotSearchBox .hot-row { display: inline-flex; align-items: center; gap: 8px; background: var(--card); border-radius: 8px; padding: 6px 12px; margin: 0 8px 8px 0; cursor: pointer; font-size: 13px; color: var(--text); }
+#hotSearchBox .hot-row:hover { background: var(--card2); }
+#hotSearchBox .hot-row .pos { color: var(--accent); font-weight: 700; font-style: italic; }
+#hotSearchBox .hot-row .ht { color: var(--text2); font-size: 12px; }
+
+/* 详情页 */
+#detailHero { display: flex; gap: 20px; margin-bottom: 20px; }
+#detailHero img { width: 180px; aspect-ratio: 3/4; object-fit: cover; border-radius: 12px; }
+#detailInfo h2 { margin-bottom: 10px; }
+#detailInfo p { font-size: 13px; color: var(--text2); line-height: 1.6; margin-bottom: 14px; }
+.btn { background: var(--accent); color: #fff; border: none; padding: 9px 22px; border-radius: 8px; cursor: pointer; font-size: 14px; margin-right: 10px; }
+.btn.ghost { background: var(--card); color: var(--text); }
+
+/* 通用列表页（历史/收藏） */
+.empty { text-align: center; color: var(--text2); padding: 60px 0; font-size: 14px; }
+.list-actions { display: flex; gap: 10px; margin-bottom: 14px; }
+.list-actions input { background: var(--card); border: 1px solid var(--line); color: var(--text); padding: 7px 12px; border-radius: 8px; outline: none; width: 220px; }
+.del-btn { color: #e5484d; cursor: pointer; font-size: 12px; }
+
+/* 占位 */
+.placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--text2); }
+.placeholder h2 { font-size: 18px; margin-bottom: 8px; }
+
+/* ---------- 设置页 ---------- */
+#page-settings { padding: 0; display: none; }
+#page-settings.active { display: flex; }
+.set-nav { width: 150px; flex-shrink: 0; padding: 20px 0; border-right: 1px solid var(--line); }
+.set-nav div { padding: 10px 24px; cursor: pointer; font-size: 14px; color: var(--text2); border-left: 3px solid transparent; }
+.set-nav div:hover { color: var(--text); }
+.set-nav div.active { color: var(--accent); border-left-color: var(--accent); background: var(--accent-soft3); }
+.set-body { flex: 1; overflow-y: auto; padding: 24px 32px; }
+.set-body h1 { font-size: 20px; margin-bottom: 20px; }
+.set-sec { margin-bottom: 28px; }
+.set-sec > h2 { font-size: 15px; margin-bottom: 12px; color: var(--text); }
+.set-item { background: var(--card); border-radius: 10px; padding: 14px 18px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.set-item .info { flex: 1; min-width: 0; }
+.set-item .info b { font-size: 14px; font-weight: 600; display: block; }
+.set-item .info span { font-size: 12px; color: var(--text2); line-height: 1.5; display: block; margin-top: 3px; }
+.set-item select, .set-item input[type=number] { background: var(--card2); border: 1px solid var(--line); color: var(--text); padding: 6px 10px; border-radius: 6px; outline: none; font-size: 13px; }
+.set-item input[type=range] { width: 220px; accent-color: var(--accent); }
+.set-item input[type=color] { width: 42px; height: 30px; border: none; background: none; cursor: pointer; }
+.set-item input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+.set-item .val { font-size: 13px; color: var(--text2); }
+.swatches { display: flex; gap: 10px; flex-wrap: wrap; }
+.swatch { width: 56px; cursor: pointer; text-align: center; font-size: 11px; color: var(--text2); }
+.swatch .chip { height: 32px; border-radius: 8px; border: 2px solid transparent; display: flex; align-items: center; justify-content: center; gap: 4px; }
+.swatch .chip i { width: 16px; height: 6px; border-radius: 3px; display: inline-block; }
+.swatch .chip u { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.swatch.on .chip { border-color: var(--accent); }
+.btn-mini { background: var(--card2); border: 1px solid var(--line); color: var(--text); padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+.btn-mini:hover { border-color: var(--accent); color: var(--accent); }
+.theme-btn { padding: 6px 18px; border-radius: 6px; border: 1px solid var(--line); background: var(--card2); color: var(--text); cursor: pointer; font-size: 13px; }
+.theme-btn.on { border-color: var(--accent); color: var(--accent); }
+.mono { font-family: monospace; font-size: 12px; color: var(--text2); }
+/* v48：存储位置行：路径太长就省略号，按钮不换行 */
+.set-path { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.set-path .path { max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
+.set-path .btn-mini { white-space: nowrap; }
+
+/* 模糊填充背景层 */
+#videoBg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(28px) brightness(.7); transform: scale(1.15); display: none; }
+#videoWrap.blurfill #videoBg { display: block; }
+#videoWrap.blurfill #video { position: relative; z-index: 1; }
+/* 按住加速提示 */
+#speedHint { position: absolute; top: 18px; left: 18px; background: rgba(0,0,0,.65); color: #fff; padding: 6px 14px; border-radius: 8px; font-size: 14px; display: none; z-index: 30; }
+#sdBar { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.72); color: #fff; padding: 6px 8px 6px 14px; border-radius: 8px; font-size: 13px; display: none; align-items: center; gap: 10px; white-space: nowrap; z-index: 30; }
+#sdBar .sd-btn { background: var(--accent); color: #fff; border: none; border-radius: 6px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+#sdBar .sd-btn:hover { filter: brightness(1.1); }
+/* 暂停提示 */
+#idleHint { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.65); color: #fff; padding: 6px 14px; border-radius: 8px; font-size: 13px; display: none; z-index: 30; }
+/* 收藏/取消收藏提示气泡 */
+#toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.78); color: #fff; padding: 8px 20px; border-radius: 10px; font-size: 14px; z-index: 100; display: none; pointer-events: none; }
+/* 右下角继续播放小浮窗 */
+#miniResume { position: fixed; right: 16px; bottom: 16px; z-index: 55; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: none; align-items: center; gap: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.45); cursor: pointer; }
+#miniResume img { width: 44px; height: 60px; object-fit: cover; border-radius: 6px; flex-shrink: 0; background: var(--card2); }
+#miniResume .mr-label { font-size: 11px; color: var(--text2); }
+#miniResume .mr-title { font-size: 13px; font-weight: 600; margin: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+#miniResume .mr-sub { font-size: 12px; color: var(--text2); }
+#miniResume .mr-play { width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; }
+/* 画中画小窗：离开播放页时右下角继续播 */
+#miniPip { position: fixed; right: 16px; bottom: 16px; width: 240px; z-index: 60; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; box-shadow: 0 8px 28px rgba(0,0,0,.5); display: none; }
+#miniPip .pip-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 2; display: flex; align-items: center; gap: 6px; padding: 5px 8px; font-size: 12px; color: #fff; background: linear-gradient(rgba(0,0,0,.65), rgba(0,0,0,0)); cursor: move; }
+#miniPip .pip-title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+#miniPip .pip-btn { background: rgba(0,0,0,.45); border: none; color: #fff; cursor: pointer; font-size: 12px; line-height: 1; padding: 4px 6px; border-radius: 6px; flex-shrink: 0; }
+#miniPip .pip-btn:hover { background: rgba(255,255,255,.25); }
+#miniPip .pip-slot { width: 100%; aspect-ratio: 16 / 9; background: #000; display: flex; align-items: center; justify-content: center; }
+#miniPip video.pip-video { width: auto; height: auto; max-width: 100%; max-height: 100%; }
+/* 下载页 */
+.dl-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.dl-hint { font-size: 12px; color: var(--text2); margin-bottom: 14px; }
+.dl-row { display: flex; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; }
+.dl-row .dl-info { flex: 1; min-width: 0; }
+.dl-row .dl-title { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dl-row .dl-status { font-size: 12px; color: var(--text2); margin-top: 3px; }
+.dl-row .dl-status.done { color: #4caf7d; }
+.dl-row .dl-status.error { color: #e5484d; }
+.dl-bar { height: 4px; background: var(--card2); border-radius: 2px; margin-top: 6px; overflow: hidden; }
+.dl-bar i { display: block; height: 100%; background: var(--accent); border-radius: 2px; width: 0; transition: width .4s; }
+.dl-row .dl-act { flex-shrink: 0; display: flex; gap: 6px; align-items: center; }
+.dl-head-act { display: flex; gap: 8px; }
+.dl-head .ctrl-btn, .dl-row .dl-act .ctrl-btn { background: var(--card2); color: var(--text); border: 1px solid var(--line); }
+.dl-head .ctrl-btn:hover, .dl-row .dl-act .ctrl-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--card2); }
+.dl-row .dl-act .ctrl-btn.retry { color: #e5484d; border-color: rgba(229,72,77,.5); }
+.dl-row .dl-act .ctrl-btn.retry:hover { background: rgba(229,72,77,.12); color: #e5484d; border-color: #e5484d; }
+.dl-row .dl-act .ctrl-btn.danger:hover { color: #e5484d; border-color: #e5484d; }
+.dl-summary { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; font-size: 13px; color: var(--text2); }
+.dl-summary .dl-sum-big { color: var(--text); }
+.dl-summary .dl-sum-err { color: #e5484d; font-weight: 600; }
+.dl-failbar { display: flex; align-items: center; gap: 10px; background: rgba(229,72,77,.1); border: 1px solid rgba(229,72,77,.45); color: #e5484d; border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; font-size: 13px; }
+.dl-failbar .btn-mini { margin-left: auto; color: #e5484d; border-color: #e5484d; background: transparent; white-space: nowrap; }
+.dl-failbar .btn-mini:hover { background: rgba(229,72,77,.12); }
+.dl-filter { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.dl-chip { cursor: pointer; font-size: 12px; padding: 4px 12px; border-radius: 14px; border: 1px solid var(--line); color: var(--text2); background: var(--card); }
+.dl-chip:hover { color: var(--text); }
+.dl-chip.active { color: #fff; background: var(--accent); border-color: var(--accent); }
+.dl-row.error { border-color: rgba(229,72,77,.55); background: rgba(229,72,77,.06); }
+.dl-row .dl-status .dl-errmsg { color: var(--text2); font-weight: 400; margin-left: 6px; }
+.dl-row .dl-status.error { font-weight: 600; }
+.dl-del-box { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px; width: 92%; max-width: 440px; }
+.dl-del-box h3 { font-size: 16px; margin-bottom: 10px; }
+.dl-del-name { font-size: 13px; margin-bottom: 4px; word-break: break-all; }
+.dl-del-path { font-size: 12px; color: var(--text2); margin-bottom: 14px; word-break: break-all; }
+.dl-del-opt { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; cursor: pointer; }
+.dl-del-opt:hover { border-color: var(--accent); }
+.dl-del-act { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+.btn-mini.danger { background: #e5484d; border-color: #e5484d; color: #fff; }
+.btn-mini.danger:hover { opacity: .9; color: #fff; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="toast"></div>
+  <div id="donateModal" style="display:none; position:fixed; inset:0; z-index:90; background:rgba(0,0,0,.6); align-items:center; justify-content:center;">
+    <div style="background:var(--card); border:1px solid var(--line); border-radius:14px; padding:24px; max-width:560px; width:92%; max-height:88vh; overflow:auto;">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+        <h3 style="font-size:17px; color:var(--text);">打赏作者</h3>
+        <span id="donateClose" class="ic" data-ico="x" style="cursor:pointer; color:var(--text2); padding:2px 8px;"></span>
+      </div>
+      <p style="font-size:13px; color:var(--text2); margin-bottom:16px;">如果这个播放器帮到了你，欢迎请作者喝杯咖啡<span class="ic" data-ico="coffee" style="margin-left:4px; vertical-align:-4px;"></span></p>
+      <div style="display:flex; gap:16px; justify-content:center;">
+        <div class="donate-card"><img src="assets/wechat_qr.jpg" alt="微信赞赏码"><div>微信赞赏</div></div>
+        <div class="donate-card"><img src="assets/alipay_qr.jpg" alt="支付宝收款码"><div>支付宝</div></div>
+      </div>
+      <div id="donateContact">
+        <div class="dc-name">砂纹</div>
+        <div class="dc-desc">本软件免费分享，仅供学习交流，禁止倒卖。如果对你有帮助，欢迎扫码打赏支持作者</div>
+        <div class="dc-row"><span class="dc-label">邮箱</span><span class="dc-val">372232229@qq.com</span><span class="dc-copy" data-copy="372232229@qq.com">复制</span></div>
+        <div class="dc-row"><span class="dc-label">微信</span><span class="dc-val">13832317758</span><span class="dc-copy" data-copy="13832317758">复制</span></div>
+      </div>
+    </div>
+  </div>
+  <div id="shareModal" style="display:none; position:fixed; inset:0; z-index:95; background:rgba(0,0,0,.6); align-items:center; justify-content:center;">
+    <div style="background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px 24px; width:min(460px, 92%);">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+        <h3 style="font-size:17px; color:var(--text);">分享给朋友</h3>
+        <span id="shareClose" class="ic" data-ico="x" style="cursor:pointer; color:var(--text2); padding:2px 8px;"></span>
+      </div>
+      <div id="shareText" class="share-text"></div>
+      <div class="share-acts">
+        <button class="theme-btn" id="shareCopyAll">复制文案和链接</button>
+        <button class="theme-btn" id="shareCopyLink">只复制链接</button>
+      </div>
+      <p class="share-tip">文案里带的是红果官网的剧集链接，朋友点开就能看这部剧</p>
+    </div>
+  </div>
+  <div id="dlDelModal" style="display:none; position:fixed; inset:0; z-index:96; background:rgba(0,0,0,.6); align-items:center; justify-content:center;">
+    <div class="dl-del-box">
+      <h3>删除下载</h3>
+      <p class="dl-del-name" id="dlDelName"></p>
+      <p class="dl-del-path" id="dlDelPath"></p>
+      <label class="dl-del-opt"><input type="radio" name="dlDelMode" value="record" checked> 只删下载记录（电脑里的文件保留）</label>
+      <label class="dl-del-opt"><input type="radio" name="dlDelMode" value="file"> 同时删除电脑里的文件</label>
+      <div class="dl-del-act">
+        <button class="btn-mini" id="dlDelCancel">取消</button>
+        <button class="btn-mini danger" id="dlDelOk">删除</button>
+      </div>
+    </div>
+  </div>
+  <div id="updModal" style="display:none; position:fixed; inset:0; z-index:95; background:rgba(0,0,0,.6); align-items:center; justify-content:center;">
+    <div style="background:var(--card); border:1px solid var(--line); border-radius:14px; padding:24px; max-width:480px; width:90%;">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+        <h3 style="font-size:17px; color:var(--text);">发现新版本 <span id="updVer"></span></h3>
+        <span id="updClose" class="ic" data-ico="x" style="cursor:pointer; color:var(--text2); padding:2px 8px;"></span>
+      </div>
+      <div id="updSub" style="font-size:13px; color:var(--accent); margin:2px 0 0;"></div>
+      <div id="updNotes" style="font-size:13px; color:var(--text2); margin:8px 0 16px; max-height:180px; overflow:auto; white-space:pre-wrap; line-height:1.7;"></div>
+      <div id="updProgWrap" style="display:none; margin-bottom:14px;">
+        <div class="dl-bar"><i id="updProgBar"></i></div>
+        <div id="updProgTxt" style="font-size:12px; color:var(--text2); margin-top:6px;"></div>
+      </div>
+      <div id="updManual" style="display:none; margin:-6px 0 12px; font-size:12px;">
+        <a href="#" id="updManualLink" style="color:var(--accent); text-decoration:underline;">自动下载连不上？点这里用浏览器打开下载页</a>
+      </div>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button class="theme-btn" id="updLater">稍后</button>
+        <button class="theme-btn" id="updGo" style="background:var(--accent); color:#fff; border-color:transparent;">立即更新</button>
+      </div>
+    </div>
+  </div>
+  <div id="titlebar">
+    <div class="tb-left"><img class="tb-logo" src="icon.png" alt="" draggable="false"><div class="tb-title">红果短剧电脑版</div></div>
+    <div class="tb-btns">
+      <span class="tb-btn" id="tbFav" title="历史/收藏"><span class="ic" data-ico="heart"></span></span>
+      <span class="tb-btn" id="btnThemeQuick" title="深色/浅色切换"><span id="themeIcon" class="ic" data-ico="moon"></span></span>
+      <span class="tb-btn" id="btnPin" title="窗口置顶"><span class="ic" data-ico="pin"></span></span>
+      <span class="tb-btn" id="tbMin" title="最小化"><span class="ic" data-ico="minus"></span></span>
+      <span class="tb-btn" id="tbMax" title="最大化/还原"><span class="ic" data-ico="square"></span></span>
+      <span class="tb-btn tb-close" id="tbClose" title="关闭"><span class="ic" data-ico="x"></span></span>
+    </div>
+  </div>
+  <div id="content">
+  <div id="sidebar">
+    <div class="side-inner">
+      <div class="side-item" id="sideToggle" title="收起/展开侧栏"><span id="sideToggleIcon" class="ic" data-ico="chev-left"></span><span>收起</span></div>
+      <div class="side-group">
+        <div class="side-label">发现</div>
+        <div class="side-item active" data-page="recommend"><span class="ic" data-ico="home"></span>推荐</div>
+        <div class="side-item" data-page="search"><span class="ic" data-ico="search"></span>找剧</div>
+        <div class="side-item" data-page="rank"><span class="ic" data-ico="rank"></span>排行榜</div>
+        <div class="side-item" data-page="new"><span class="ic" data-ico="sparkle"></span>新剧</div>
+        <div class="side-item" data-page="category"><span class="ic" data-ico="grid"></span>分类</div>
+      </div>
+      <div class="side-group">
+        <div class="side-label">我的</div>
+        <div class="side-item" data-page="favorites"><span class="ic" data-ico="clock"></span>历史/收藏</div>
+        <div class="side-item" data-page="follow"><span class="ic" data-ico="bell"></span>追更/预约<span class="badge" id="followBadge">0</span></div>
+        <div class="side-item" data-page="msg"><span class="ic" data-ico="chat"></span>消息<span class="badge" id="msgBadge" style="display:none">0</span></div>
+        <div class="side-item" data-page="download"><span class="ic" data-ico="download"></span>下载</div>
+        <div class="side-item" id="sideAccount"><span class="ic" data-ico="user"></span><span id="sideAccountText">登录账号</span></div>
+      </div>
+      <div class="side-bottom">
+        <div class="side-item" data-page="settings"><span class="ic" data-ico="sliders"></span>设置</div>
+        <div class="side-item" id="btnDonate"><span class="ic ic-heartbeat" data-ico="heart-fill"></span>打赏作者</div>
+      </div>
+    </div>
+  </div>
+  <div id="main">
+    <div class="page active" id="page-recommend">
+      <div class="topbar"><div class="search-wrap"><input id="searchInput" placeholder="搜索短剧…"></div></div>
+      <div class="grid" id="recGrid"></div>
+      <div class="more-wrap"><span class="more-btn" id="recMore" style="display:none">加载更多</span></div>
+    </div>
+    <div class="page" id="page-search">
+      <div class="topbar"><div class="search-wrap"><input id="searchInput2" placeholder="搜索短剧…"></div></div>
+      <div id="hotSearchBox"></div>
+      <div class="grid" id="searchGrid"></div>
+    </div>
+    <div class="page" id="page-rank">
+      <h2 style="margin-bottom:12px">排行榜</h2>
+      <div id="rankContentTabs" class="seg-tabs"></div>
+      <div id="rankBoardTabs" class="seg-tabs sub"></div>
+      <div id="rankList"></div>
+      <div class="more-wrap"><span class="more-btn" id="rankMore" style="display:none">加载更多</span></div>
+    </div>
+    <div class="page" id="page-new">
+      <h2 style="margin-bottom:12px">新剧上线</h2>
+      <div id="newDateTabs" class="seg-tabs"></div>
+      <div id="newList"></div>
+      <div class="more-wrap"><span class="more-btn" id="newMore" style="display:none">加载更多</span></div>
+    </div>
+    <div class="page" id="page-person">
+      <div id="personProfile"></div>
+      <h3 style="margin:16px 0 12px">作品</h3>
+      <div id="personWorks" class="grid" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr))"></div>
+      <div class="more-wrap"><span class="more-btn" id="personMore" style="display:none">加载更多</span></div>
+    </div>
+    <div class="page" id="page-category">
+      <h2 style="margin-bottom:12px">分类</h2>
+      <div id="catTabs" class="seg-tabs"></div>
+      <div id="catFilters"></div>
+      <div id="catGrid" class="grid" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr))"></div>
+      <div class="more-wrap"><span class="more-btn" id="catMore" style="display:none">加载更多</span></div>
+    </div>
+    <div class="page" id="page-favorites">
+      <h2 style="margin-bottom:12px">历史与收藏</h2>
+      <div class="seg-tabs" id="favTabs"><span data-tab="hist" class="on">历史</span><span data-tab="fav">收藏</span><span data-tab="mark">单集</span></div>
+      <div class="list-actions"><input id="favFilter" placeholder="搜索标题…"><span class="del-btn" id="clearHistory" style="display:none">清空本地历史</span></div>
+      <div class="grid" id="favGrid"></div>
+    </div>
+    <div class="page" id="page-follow">
+      <h2 style="margin-bottom:14px">追更/预约</h2>
+      <div class="seg-tabs" id="followTabs"></div>
+      <div class="grid" id="followGrid"></div>
+    </div>
+    <div class="page" id="page-msg">
+      <h2 style="margin-bottom:14px">消息</h2>
+      <div id="msgList"></div>
+    </div>
+    <div class="page" id="page-download">
+      <div class="dl-head">
+        <h2 style="margin-bottom:0">下载</h2>
+        <div class="dl-head-act">
+          <span class="ctrl-btn" id="btnDlChangeDir">更改下载位置</span>
+          <span class="ctrl-btn" id="btnDlFolder">打开文件夹</span>
+        </div>
+      </div>
+      <p class="dl-hint">下载的剧集保存在 <span id="dlDirPath" class="mono">…</span>，每部剧一个文件夹（文件夹名就是剧名），加密流会自动解密成普通 MP4，可离线观看。</p>
+      <div id="dlSummary" class="dl-summary" style="display:none"></div>
+      <div id="dlFilter" class="dl-filter" style="display:none">
+        <span class="dl-chip active" data-filter="all">全部</span>
+        <span class="dl-chip" data-filter="error">失败</span>
+        <span class="dl-chip" data-filter="active">进行中</span>
+        <span class="dl-chip" data-filter="done">已完成</span>
+      </div>
+      <div id="dlList"></div>
+    </div>
+    <div class="page" id="page-settings">
+      <div class="set-nav" id="setNav">
+        <div data-sec="account">账号</div>
+        <div data-sec="about" class="active">关于</div>
+        <div data-sec="appearance">外观</div>
+        <div data-sec="sidebar">侧栏</div>
+        <div data-sec="play">播放</div>
+        <div data-sec="window">窗口</div>
+        <div data-sec="quality">画质</div>
+        <div data-sec="network">网络</div>
+        <div data-sec="data">数据与缓存</div>
+      </div>
+      <div class="set-body" id="setBody">
+        <h1>设置</h1>
+        <div class="set-sec" id="sec-account">
+          <h2>账号</h2>
+          <div class="set-item"><div class="info"><b id="accState">未登录</b><span id="accDesc">用手机号验证码登录红果官方账号（推荐），也可以扫码登录；登录后可同步收藏与观看记录</span></div>
+            <div style="display:flex;gap:8px"><button class="theme-btn" id="btnAccSms">手机号登录</button><button class="theme-btn" id="btnAccLogin">扫码登录</button><button class="theme-btn" id="btnAccLogout" style="display:none">退出登录</button></div></div>
+          <div class="set-item" id="cloudSyncRow" style="display:none"><div class="info"><b>云端同步</b><span id="cloudSyncDesc">把手机红果 APP 的观看历史和收藏拉到电脑，或把电脑的记录推送到云端</span></div>
+            <div style="display:flex;gap:8px"><button class="theme-btn" id="btnCloudPull">从云端拉取</button><button class="theme-btn" id="btnCloudPush">推送到云端</button></div></div>
+        </div>
+        <div class="set-sec" id="sec-about">
+          <h2>关于</h2>
+          <div class="set-item"><div class="info"><b>红果短剧电脑版</b><span>自研第三方桌面短剧播放器，与红果官方无关。基于开源项目 openhongguo（Apache-2.0，作者 beilunyang）对接数据。仅供个人学习自用，不商用。</span></div></div>
+          <div class="set-item"><div class="info"><b>版本</b><span id="verInfo">1.8.74</span><span id="verHint" style="display:none; color:var(--accent);"></span></div><button class="theme-btn" id="btnCheckUpdate">检查更新</button></div>
+        </div>
+        <div class="set-sec" id="sec-appearance">
+          <h2>外观</h2>
+          <div class="set-item"><div class="info"><b>界面大小</b><span>文字、按钮和图片一起放大 / 缩小</span></div>
+            <select id="setZoom"><option value="80">80%</option><option value="90">90%</option><option value="100">100%（默认）</option><option value="110">110%</option><option value="125">125%</option></select></div>
+          <div class="set-item"><div class="info"><b>配色模式</b><span>深色 / 浅色主题，播放区域始终是深色</span></div>
+            <div style="display:flex;gap:8px"><button class="theme-btn" id="themeDark">深色</button><button class="theme-btn" id="themeLight">浅色</button></div></div>
+          <div class="set-item" style="flex-direction:column;align-items:stretch"><div class="info"><b>皮肤</b><span>换主色调，选「自定义」可自己调颜色</span></div>
+            <div class="swatches" id="swatches"></div></div>
+        </div>
+        <div class="set-sec" id="sec-sidebar">
+          <h2>侧栏</h2>
+          <div class="set-item"><div class="info"><b>播放页侧栏</b><span>自动隐藏：鼠标移到左边缘浮出；一直显示：保留侧栏位置</span></div>
+            <select id="setSidebar"><option value="auto">自动隐藏</option><option value="show">一直显示</option></select></div>
+        </div>
+        <div class="set-sec" id="sec-play">
+          <h2>播放</h2>
+          <div class="set-item"><div class="info"><b>启动后打开</b><span>打开程序时进入的页面</span></div>
+            <select id="setStartPage"><option value="recommend">推荐</option><option value="search">找剧</option><option value="rank">排行榜</option><option value="new">新剧</option><option value="favorites">历史/收藏</option></select></div>
+          <div class="set-item"><div class="info"><b>启动接着上次没看完的剧播</b><span>打开程序直接续播上次没看完的那一集；没有没看完的，就按「启动后打开」来</span></div>
+            <input type="checkbox" id="setResumeLast"></div>
+          <div class="set-item"><div class="info"><b>快进 / 快退一次跳几秒</b><span>短按 ← / → 时跳的秒数；长按 → 临时加速（倍速见下）</span></div>
+            <select id="setSeek"><option value="5">5 秒</option><option value="10">10 秒</option><option value="30">30 秒</option></select></div>
+          <div class="set-item"><div class="info"><b>按住快进键加速</b><span>播放时按住 → 就按这个倍速播放，松开恢复</span></div>
+            <select id="setHoldSpeed"><option value="2">2x</option><option value="3">3x</option><option value="4">4x</option></select></div>
+          <div class="set-item"><div class="info"><b>跳过片头</b><span>从头放的一集直接从第几秒开始</span></div>
+            <select id="setSkipIntro"><option value="0">不跳过</option><option value="5">5 秒</option><option value="10">10 秒</option><option value="15">15 秒</option><option value="20">20 秒</option></select></div>
+          <div class="set-item"><div class="info"><b>跳过片尾</b><span>放到离结尾还剩几秒时直接换下一集</span></div>
+            <select id="setSkipOutro"><option value="0">不跳过</option><option value="5">5 秒</option><option value="10">10 秒</option><option value="15">15 秒</option></select></div>
+          <div class="set-item"><div class="info"><b>提前缓存后面几集</b><span>看剧时把后面这么多集提前解析好（0 = 只提前每集开头），最多 5 集</span></div>
+            <input type="number" id="setPrefetch" min="0" max="5" style="width:70px"> <span class="val">集</span></div>
+          <div class="set-item"><div class="info"><b>长时间无操作暂停</b><span>自动换集或换剧时询问是否继续，一集中间保持播放；0 = 关闭</span></div>
+            <input type="number" id="setIdlePause" min="0" max="120" style="width:70px"> <span class="val">分钟</span></div>
+          <div class="set-item"><div class="info"><b>看完自动放下一部</b><span>一部剧全部看完后：系列剧先接着放下一季，没有下一季再从推荐里挑一部没看过的开始放</span></div>
+            <input type="checkbox" id="setAutoNext"></div>
+          <div class="set-item"><div class="info"><b>黑边模糊填充</b><span>画面比例和窗口不一致时，两边的黑边显示当前画面的模糊放大</span></div>
+            <input type="checkbox" id="setBlurFill"></div>
+          <div class="set-item"><div class="info"><b>全屏按钮同时全屏窗口</b><span>点播放器右下角的全屏时，窗口也一起全屏</span></div>
+            <input type="checkbox" id="setFsWindow"></div>
+          <div class="set-item"><div class="info"><b>双击画面</b><span>双击播放画面时做什么</span></div>
+            <select id="setDblClick"><option value="fullscreen">全屏切换</option><option value="none">无操作</option></select></div>
+          <div class="set-item"><div class="info"><b>鼠标中键切换全屏</b><span>在播放画面上按鼠标中键（按下滚轮）进入 / 退出全屏</span></div>
+            <input type="checkbox" id="setMiddleFs"></div>
+          <div class="set-item"><div class="info"><b>滚轮</b><span>在播放画面上滚动鼠标滚轮时做什么</span></div>
+            <select id="setWheel"><option value="episode">换集（推荐流里为切剧）</option><option value="none">无操作</option></select></div>
+          <div class="set-item"><div class="info"><b>不感兴趣的剧</b><span id="notInterestedDesc">没有屏蔽的剧；点播放页右侧「不感兴趣」会记到这里</span></div>
+            <button class="theme-btn" id="btnClearNotInterested" style="display:none">全部恢复</button></div>
+        </div>
+        <div class="set-sec" id="sec-window">
+          <h2>窗口</h2>
+          <div class="set-item"><div class="info"><b>老板键</b><span>按一下隐藏窗口并暂停，再按一下恢复并接着播放；程序在后台时也能用</span></div>
+            <select id="setBossKey"><option value="">未设置</option><option value="CommandOrControl+B">Ctrl+B</option><option value="CommandOrControl+Shift+B">Ctrl+Shift+B</option><option value="Alt+B">Alt+B</option><option value="CommandOrControl+Alt+B">Ctrl+Alt+B</option></select></div>
+          <div class="set-item"><div class="info"><b>窗口透明度</b><span>整个窗口变成半透明；100% 为不透明</span></div>
+            <input type="range" id="setOpacity" min="30" max="100" step="5"> <span class="val" id="opacityVal">100%</span></div>
+          <div class="set-item"><div class="info"><b>最小化时暂停播放</b><span>点标题栏的最小化按钮时暂停，还原窗口后接着播放</span></div>
+            <input type="checkbox" id="setPauseMin"></div>
+          <div class="set-item"><div class="info"><b>显示托盘图标</b><span>在任务栏右下角显示图标，左键点击显示窗口，右键菜单可退出</span></div>
+            <input type="checkbox" id="setTray"></div>
+          <div class="set-item"><div class="info"><b>点关闭按钮时</b><span>每次弹窗询问，或固定一种；托盘图标右键菜单里的「退出」总是退出</span></div>
+            <select id="setClose"><option value="ask">每次询问</option><option value="tray">最小化到托盘</option><option value="exit">直接退出</option></select></div>
+        </div>
+        <div class="set-sec" id="sec-quality">
+          <h2>画质</h2>
+          <div class="set-item" id="hevcRow" style="display:none"><div class="info"><b>HEVC 解码扩展</b><span id="hevcState">检测中…</span></div>
+            <button class="theme-btn" id="btnHevcInstall" style="display:none">安装扩展（免费）</button></div>
+          <div class="set-item"><div class="info"><b>软件解码</b><span>显卡不支持 H.265 硬件解码（播放卡、花屏、只有声音）时打开；CPU 占用较高，改后需重启应用生效</span></div>
+            <input type="checkbox" id="setSwDecode"></div>
+          <div class="set-item"><div class="info"><b>兼容显示</b><span>看剧时偶尔整页黑一下、过几秒又恢复时打开；改用软件显示更稳，CPU 占用略高，改后需重启应用生效</span></div>
+            <input type="checkbox" id="setGpuSafe"></div>
+          <div class="set-item"><div class="info"><b>默认最高画质</b><span>没有手动选过清晰度时用最高一档；关闭后跟随推荐，更省流量</span></div>
+            <input type="checkbox" id="setHighest"></div>
+        </div>
+        <div class="set-sec" id="sec-network">
+          <h2>网络</h2>
+          <div class="set-item"><div class="info"><b>代理</b><span>用于程序的所有网络请求（播放地址、视频、图片）；默认不使用（直连，国内一般最快）</span></div>
+            <select id="setProxy"><option value="none">不使用</option><option value="system">系统默认</option><option value="custom">自定义</option></select></div>
+          <div class="set-item" id="proxyCustomRow" style="display:none"><div class="info"><b>代理地址</b><span>如 http://127.0.0.1:7890</span></div>
+            <input type="text" id="setProxyUrl" placeholder="http://127.0.0.1:7890" style="background:var(--card2);border:1px solid var(--line);color:var(--text);padding:6px 10px;border-radius:6px;outline:none;width:220px"></div>
+        </div>
+        <div class="set-sec" id="sec-data">
+          <h2>数据与缓存</h2>
+          <div class="set-item"><div class="info"><b>存储位置</b><span>观看记录、收藏、设置和登录状态都存放在这里；换位置会把现有数据一起搬过去，搬完自动重启</span></div>
+            <div class="set-path"><span class="mono path" id="dataPath" title="">…</span>
+              <button class="btn-mini" id="btnMoveData">更换位置</button>
+              <button class="btn-mini" id="btnResetData" style="display:none">恢复默认</button></div></div>
+          <div class="set-item"><div class="info"><b>下载保存位置</b><span>下载的剧集保存在这里，每部剧一个文件夹（以剧名命名）；更改后只对之后新下载的剧集生效</span></div>
+            <div class="set-path"><span class="mono path" id="dlDirPathSet" title="">…</span>
+              <button class="btn-mini" id="btnDlDirSet">更改位置</button>
+              <button class="btn-mini" id="btnDlDirReset" style="display:none">恢复默认</button></div></div>
+          <div class="set-item"><div class="info"><b>封面缓存</b><span id="cacheInfo">计算中…</span></div>
+            <button class="btn-mini" id="btnClearCache">清理缓存</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="page" id="page-detail">
+      <div id="detailHero">
+        <img id="detailCover">
+        <div id="detailInfo">
+          <h2 id="detailTitle"></h2>
+          <p id="detailAbstract"></p>
+          <div>
+            <button class="btn" id="btnPlay">立即播放</button>
+            <button class="btn ghost" id="btnFav">收藏</button>
+            <button class="btn ghost" id="btnDlAllDetail"><span class="ic" data-ico="download"></span>下载全集</button>
+          </div>
+        </div>
+      </div>
+      <h3 style="margin-bottom:12px">分集</h3>
+      <div id="epSegDetail"></div>
+      <div id="epGridDetail" class="grid" style="grid-template-columns:repeat(auto-fill,minmax(60px,1fr))"></div>
+      <h3 style="margin:16px 0 12px">相关推荐</h3>
+      <div id="recGridDetail" class="grid" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr))"></div>
+    </div>
+    <div class="page" id="page-play">
+      <div id="videoWrap"><video id="videoBg" muted></video><video id="video"></video><video id="videoPre"></video><div id="danmakuLayer"></div></div>
+      <div id="playErrorBar" style="display:none">
+        <div class="pe-title" id="peTitle">视频加载失败</div>
+        <div class="pe-reason" id="peReason"></div>
+        <button class="btn" id="peRetry">重试</button>
+        <button class="btn" id="peLogin" style="display:none;margin-left:8px">重新扫码登录</button>
+        <div class="pe-hint" id="peFfmpegHint" style="display:none">若反复失败，请检查杀毒软件是否拦截了软件目录里的 ffmpeg.exe</div>
+      </div>
+      <div id="hevcBar" style="display:none">
+        <div class="pe-title" id="hevcTitle">画面需要 HEVC 解码扩展</div>
+        <div class="pe-reason" id="hevcReason">你的电脑缺少 HEVC（H.265）解码组件，这类剧会黑屏有声音。装上微软官方免费扩展即可硬解，清晰度不降、比转码更省 CPU。</div>
+        <button class="btn" id="hevcInstall">安装 HEVC 扩展（免费）</button>
+        <button class="btn" id="hevcDismiss" style="margin-left:8px">知道了</button>
+        <div class="pe-hint" id="hevcHint">已自动转码兜底播放中；装好扩展后重启软件即可恢复硬解。</div>
+      </div>
+      <div id="fsClock"></div>
+      <div id="speedHint"></div>
+      <div id="sdBar" style="display:none"><span id="sdText">高清通道暂时不可用，当前为标清 360p</span><button class="sd-btn" id="sdRetry">重试高清</button><button class="sd-btn" id="sdLogin" style="display:none">重新登录</button></div>
+      <div id="idleHint"></div>
+      <div id="playOverlay">
+        <!-- v91：右上角只留「简介」「关闭」；弹幕/收藏/下载在右侧互动栏，全屏在底部控制条，重复的删掉 -->
+        <div class="overlay-top">
+          <span class="overlay-btn" id="btnInfoPlay" title="简介"><span class="ic" data-ico="info"></span></span>
+          <span class="overlay-btn" id="btnClosePlay" title="关闭"><span class="ic" data-ico="x"></span></span>
+        </div>
+        <div class="overlay-bottom">
+          <div id="playTitle"></div>
+          <div id="playAbstract"></div>
+          <div class="ctrl-row">
+            <span class="ctrl-btn" id="btnPrev" title="上一集"><span class="ic" data-ico="skip-prev"></span></span>
+            <span class="ctrl-btn" id="btnPlayPause" title="播放/暂停"><span class="ic" data-ico="pause"></span></span>
+            <span class="ctrl-btn" id="btnNext" title="下一集"><span class="ic" data-ico="skip-next"></span></span>
+            <span id="timeNow">00:00</span><span class="time-sep">/</span><span id="timeTotal">00:00</span>
+            <div id="progress"><div id="progressFill"></div></div>
+            <span class="ctrl-btn" id="btnEpList">选集</span>
+            <div id="speedWrap">
+              <span class="ctrl-btn" id="btnSpeed">1x</span>
+              <div id="speedMenu"></div>
+            </div>
+            <div id="qualityWrap">
+              <span class="ctrl-btn" id="btnQuality" title="清晰度">画质</span>
+              <div id="qualityMenu"></div>
+            </div>
+            <span class="ctrl-btn" id="btnVol" title="静音"><span class="ic" data-ico="vol"></span></span>
+            <input type="range" id="volSlider" min="0" max="100" step="1" value="100" title="音量">
+            <span class="ctrl-btn" id="btnMini" title="悬浮小窗"><span class="ic" data-ico="pip"></span></span>
+            <span class="ctrl-btn" id="btnFs2" title="全屏"><span class="ic" data-ico="expand"></span></span>
+          </div>
+          <div id="dmSendRow">
+            <span id="dmScope" title="登录后发送到红果，其他观众也能看到">弹幕</span>
+            <input id="dmInput" type="text" maxlength="40" placeholder="发一条弹幕，回车发送" autocomplete="off" spellcheck="false">
+            <span id="dmEmojiWrap">
+              <span class="ctrl-btn" id="dmEmojiBtn" title="选择表情"><span class="ic" data-ico="smile"></span></span>
+              <div id="dmEmojiPanel"></div>
+            </span>
+            <span class="ctrl-btn" id="dmSendBtn" title="发送弹幕（需登录）">发送</span>
+            <span id="dmLen">0/40</span>
+          </div>
+        </div>
+      </div>
+      <div id="playRail">
+        <div class="rail-item" id="railLike" title="点赞"><span class="ic" data-ico="heart"></span><span class="rail-num" id="railLikeNum"></span><span class="rail-label">点赞</span></div>
+        <div class="rail-item" id="railComment" title="评论"><span class="ic" data-ico="chat"></span><span class="rail-num" id="railCommentNum"></span><span class="rail-label">评论</span></div>
+        <div class="rail-item" id="railFav" title="收藏"><span class="ic" data-ico="star"></span><span class="rail-num" id="railFavNum"></span><span class="rail-label">收藏</span></div>
+        <div class="rail-item" id="railMark" title="单集书签"><span class="ic" data-ico="bookmark"></span><span class="rail-label">书签</span></div>
+        <div class="rail-item" id="railDm" title="弹幕开关"><span class="ic" data-ico="danmaku"></span><span class="rail-num" id="railDmNum"></span><span class="rail-label">弹幕</span></div>
+        <div class="rail-item" id="railShare" title="分享"><span class="ic" data-ico="share"></span><span class="rail-label">分享</span></div>
+        <div class="rail-item" id="railDownload" title="下载本集"><span class="ic" data-ico="download"></span><span class="rail-label">下载</span></div>
+        <div class="rail-item" id="railHide" title="不感兴趣"><span class="ic" data-ico="ban"></span><span class="rail-label">不感兴趣</span></div>
+      </div>
+      <div id="epPanel">
+        <div id="epTabs">
+          <span class="ep-tab active" id="tabEps">选集</span>
+          <span class="ep-tab" id="tabSeries" style="display:none">系列剧</span>
+          <span id="epTotal"></span>
+          <span id="epClose" class="ic" data-ico="chev-down" title="收起"></span>
+        </div>
+        <div id="epSegBar"></div>
+        <div id="epGridPlay"></div>
+        <div id="seriesListPlay" style="display:none"></div>
+      </div>
+      <div id="commentPanel">
+        <div id="cmHead">
+          <span id="cmTitle">评论</span>
+          <span id="cmClose" class="ic" data-ico="x" title="关闭"></span>
+        </div>
+        <div id="cmList"></div>
+        <div id="cmFoot">
+          <textarea id="cmInput" maxlength="200" placeholder="说点什么…" rows="2"></textarea>
+          <div id="cmTools">
+            <span class="cm-tool" id="cmEmojiBtn" title="表情"><span class="ic" data-ico="smile"></span></span>
+            <span class="cm-tool" id="cmLikeTool" title="给剧集点赞（红果暂未开放）"><span class="ic" data-ico="heart"></span></span>
+            <span class="cm-tool" id="cmImgBtn" title="发图片（也可以在输入框里直接粘贴）"><span class="ic" data-ico="image"></span></span>
+            <span class="cm-tool" id="cmAtBtn" title="@ 提到（可以 @小果 问剧情、帮你预约）"><span class="ic" data-ico="at"></span></span>
+            <span id="cmLen">0/200</span>
+            <span id="cmSendBtn">发送</span>
+          </div>
+          <div id="cmEmojiPanel"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div>
+</div>
+<!-- v40：小窗与「继续播放」浮层移到 #app 外面（position:fixed），切到任何页面都能显示 -->
+<div id="miniResume">
+  <img alt="">
+  <div class="mr-info">
+    <div class="mr-label">继续播放</div>
+    <div class="mr-title"></div>
+    <div class="mr-sub"></div>
+  </div>
+  <div class="mr-play"><span class="ic" data-ico="play"></span></div>
+</div>
+<div id="miniPip">
+  <div class="pip-bar" id="pipBar">
+    <span class="pip-title" id="pipTitle"></span>
+    <button class="pip-btn" id="pipToggle" title="暂停/继续"><span class="ic" data-ico="pause"></span></button>
+    <button class="pip-btn" id="pipBack" title="回到播放页"><span class="ic" data-ico="expand"></span></button>
+    <button class="pip-btn" id="pipClose" title="关闭小窗"><span class="ic" data-ico="x"></span></button>
+  </div>
+  <div class="pip-slot" id="pipSlot"></div>
+</div>
+<script src="renderer.js"></script>
+</body>
+</html>

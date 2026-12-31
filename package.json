@@ -1,0 +1,49 @@
+{
+  "name": "hongguo-desktop",
+  "version": "1.0.0",
+  "description": "红果短剧电脑版（自研，基于 openhongguo 接口库）",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "pack:win": "electron-builder --win --x64"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "heic-decode": "^2.1.0",
+    "jpeg-js": "^0.4.4",
+    "openhongguo": "^0.4.2"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.shawen.hongguo",
+    "productName": "红果短剧电脑版",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**/*",
+      "cloud/**/*",
+      "!**/.nfs*"
+    ],
+    "asar": true,
+    "extraResources": [
+      {
+        "from": "ffmpeg.exe",
+        "to": "ffmpeg.exe"
+      }
+    ],
+    "win": {
+      "target": [
+        "dir"
+      ],
+      "icon": "build-icon.ico",
+      "signAndEditExecutable": true
+    },
+    "afterPack": "pack-afterpack.js"
+  }
+}
