@@ -19,6 +19,16 @@
 - **软件内更新**：点一下「检查更新」直接升级，国内线路 + GitHub 双通道
 - **播放加固**：闪黑自动检测修复、H.265 无扩展时自动转码兜底，尽量不折腾
 
+## 界面预览
+
+| 首页推荐流 | 播放页（含弹幕） |
+|:---:|:---:|
+| ![首页推荐流](docs/screenshots/home.png) | ![播放页](docs/screenshots/player.png) |
+
+| 历史与收藏 | 找剧搜索 |
+|:---:|:---:|
+| ![历史与收藏](docs/screenshots/history.png) | ![找剧搜索](docs/screenshots/search.png) |
+
 ## 下载安装
 
 前往 [Releases](../../releases) 页面下载最新的 Windows 安装包，双击安装即可。
